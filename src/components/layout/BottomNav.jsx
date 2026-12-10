@@ -11,8 +11,9 @@
  */
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Compass, TrendingUp, User, Plus, X } from 'lucide-react';
+import { Home, Compass, TrendingUp, User, Plus, X, ListChecks } from 'lucide-react';
 import QuickAddSheet from './QuickAddSheet.jsx';
+import { isModuleEnabled } from '../../config/features.js';
 
 export default function BottomNav({ activeTab: propActiveTab, onTabChange }) {
   const navigate = useNavigate();
@@ -24,6 +25,8 @@ export default function BottomNav({ activeTab: propActiveTab, onTabChange }) {
   let resolvedTab = propActiveTab || 'zenith';
   if (currentPath === '/' || currentPath === '/zenith') {
     resolvedTab = 'zenith';
+  } else if (currentPath === '/growth' && !isModuleEnabled('track')) {
+    resolvedTab = 'growth';
   } else if (
     currentPath === '/track' ||
     currentPath === '/growth' ||
@@ -39,7 +42,14 @@ export default function BottomNav({ activeTab: propActiveTab, onTabChange }) {
     resolvedTab = 'profile';
   }
 
+  const showQuickAddMenu = isModuleEnabled('quickAddMenu');
+
   const toggleQuickAdd = () => {
+    // v1: the + opens Dex (brain dump) instead of a menu of modules.
+    if (!showQuickAddMenu) {
+      window.dispatchEvent(new CustomEvent('dexos:open-dex'));
+      return;
+    }
     setIsQuickAddOpen((prev) => !prev);
   };
 
@@ -62,6 +72,9 @@ export default function BottomNav({ activeTab: propActiveTab, onTabChange }) {
         break;
       case 'track':
         navigate('/track');
+        break;
+      case 'growth':
+        navigate('/growth');
         break;
       case 'insights':
         navigate('/insights');
@@ -157,7 +170,9 @@ export default function BottomNav({ activeTab: propActiveTab, onTabChange }) {
         }}
       >
         {renderTab('zenith', 'Home', Home)}
-        {renderTab('track', 'Track', Compass)}
+        {isModuleEnabled('track')
+          ? renderTab('track', 'Track', Compass)
+          : renderTab('growth', 'Tasks', ListChecks)}
 
         {/* Central Elevated Quick-Add FAB matching reference design */}
         <div
@@ -174,7 +189,7 @@ export default function BottomNav({ activeTab: propActiveTab, onTabChange }) {
             type="button"
             id="nav-tab-quick-add"
             onClick={toggleQuickAdd}
-            aria-label={isQuickAddOpen ? 'Close quick add launcher' : 'Open quick add launcher'}
+            aria-label={!showQuickAddMenu ? 'Tell Dex what is on your mind' : isQuickAddOpen ? 'Close quick add launcher' : 'Open quick add launcher'}
             style={{
               width: '48px',
               height: '48px',
@@ -207,13 +222,13 @@ export default function BottomNav({ activeTab: propActiveTab, onTabChange }) {
           </button>
         </div>
 
-        {renderTab('insights', 'Insights', TrendingUp)}
+        {isModuleEnabled('insights') && renderTab('insights', 'Insights', TrendingUp)}
         {renderTab('profile', 'Your Space', User)}
       </nav>
 
       {/* Quick Add Sheet Modal */}
       <QuickAddSheet
-        isOpen={isQuickAddOpen}
+        isOpen={showQuickAddMenu && isQuickAddOpen}
         onClose={() => setIsQuickAddOpen(false)}
         onSelectAction={handleSelectAction}
       />

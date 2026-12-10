@@ -10,7 +10,6 @@ import AppLayout from './components/layout/AppLayout.jsx'
 import Logo from './components/ui/Logo.jsx'
 import InstallBanner from './components/layout/InstallBanner.jsx'
 import GoalSetupScreen from './screens/GoalSetupScreen.jsx'
-import Showcase5Tabs from './pages/Showcase5Tabs.jsx'
 
 import { SubscriptionProvider } from './context/SubscriptionContext.jsx'
 import PaywallOverlay from './components/ui/PaywallOverlay.jsx'
@@ -18,6 +17,7 @@ import { useHabitReminders } from './hooks/useHabitReminders.js'
 import { trackPageView, recordMilestone } from './lib/analytics/index.js'
 import { useOfflineDetector } from './hooks/useOfflineDetector.js'
 import ErrorBoundary from './components/common/ErrorBoundary.jsx'
+import { isModuleEnabled } from './config/features.js'
 
 const Zenith = lazy(() => import('./pages/Zenith/index.jsx'))
 const Growth = lazy(() => import('./pages/Growth/index.jsx'))
@@ -27,6 +27,8 @@ const Wealth = lazy(() => import('./pages/Wealth/index.jsx'))
 const Profile = lazy(() => import('./pages/Profile/index.jsx'))
 const Track = lazy(() => import('./pages/Track/index.jsx'))
 const Insights = lazy(() => import('./pages/Insights/index.jsx'))
+// Internal design inspector: hidden in v1 (see src/config/features.js)
+const Showcase5Tabs = lazy(() => import('./pages/Showcase5Tabs.jsx'))
 
 const requestNotificationPermission = async () => {
   if (!('Notification' in window)) return
@@ -101,22 +103,23 @@ function MainApp({ handleSignOut, currentUserId }) {
       <AppPageTracker userId={currentUserId} />
       <Routes>
         <Route path="/zenith" element={<ProtectedRoute onSignOut={handleSignOut}><Zenith /></ProtectedRoute>} />
-        <Route path="/track" element={<ProtectedRoute onSignOut={handleSignOut}><Track /></ProtectedRoute>} />
-        <Route path="/insights" element={<ProtectedRoute onSignOut={handleSignOut}><Insights /></ProtectedRoute>} />
         <Route path="/growth" element={<ProtectedRoute onSignOut={handleSignOut}><Growth /></ProtectedRoute>} />
-        <Route path="/health" element={<ProtectedRoute onSignOut={handleSignOut}><Health /></ProtectedRoute>} />
-        <Route path="/wealth" element={<ProtectedRoute onSignOut={handleSignOut}><Wealth /></ProtectedRoute>} />
-        <Route path="/dex" element={<Navigate to="/zenith?openDex=true" replace />} />
-        <Route path="/food" element={<ProtectedRoute onSignOut={handleSignOut}><Food /></ProtectedRoute>} />
-        <Route path="/challenge" element={<Navigate to="/growth" replace />} />
-        <Route path="/stats" element={<Navigate to="/insights" replace />} />
         <Route path="/profile" element={<ProtectedRoute onSignOut={handleSignOut}><Profile /></ProtectedRoute>} />
+        {/* v1 scope: hidden modules redirect home (see src/config/features.js) */}
+        <Route path="/track" element={isModuleEnabled('track') ? <ProtectedRoute onSignOut={handleSignOut}><Track /></ProtectedRoute> : <Navigate to="/growth" replace />} />
+        <Route path="/insights" element={isModuleEnabled('insights') ? <ProtectedRoute onSignOut={handleSignOut}><Insights /></ProtectedRoute> : <Navigate to="/zenith" replace />} />
+        <Route path="/health" element={isModuleEnabled('health') ? <ProtectedRoute onSignOut={handleSignOut}><Health /></ProtectedRoute> : <Navigate to="/zenith" replace />} />
+        <Route path="/wealth" element={isModuleEnabled('wealth') ? <ProtectedRoute onSignOut={handleSignOut}><Wealth /></ProtectedRoute> : <Navigate to="/zenith" replace />} />
+        <Route path="/food" element={isModuleEnabled('food') ? <ProtectedRoute onSignOut={handleSignOut}><Food /></ProtectedRoute> : <Navigate to="/zenith" replace />} />
+        <Route path="/dex" element={<Navigate to="/zenith?openDex=true" replace />} />
+        <Route path="/challenge" element={<Navigate to="/growth" replace />} />
+        <Route path="/stats" element={<Navigate to="/zenith" replace />} />
         <Route path="/space" element={<Navigate to="/profile" replace />} />
-        <Route path="/showcase" element={<Showcase5Tabs />} />
+        {isModuleEnabled('showcase') && <Route path="/showcase" element={<Suspense fallback={<LoadingScreen />}><Showcase5Tabs /></Suspense>} />}
         <Route path="/login" element={<RedirectToLogin onSignOut={handleSignOut} />} />
         <Route path="/" element={
-          (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('screen') === 'showcase')
-            ? <Showcase5Tabs />
+          (isModuleEnabled('showcase') && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('screen') === 'showcase')
+            ? <Suspense fallback={<LoadingScreen />}><Showcase5Tabs /></Suspense>
             : <Navigate to="/zenith" replace />
         } />
         <Route path="*" element={<Navigate to="/zenith" replace />} />
@@ -152,7 +155,8 @@ const OfflineBanner = () => (
 )
 
 export default function App() {
-  const isShowcaseRequested = typeof window !== 'undefined' && (
+  const showcaseAllowed = isModuleEnabled('showcase')
+  const isShowcaseRequested = showcaseAllowed && typeof window !== 'undefined' && (
     new URLSearchParams(window.location.search).get('screen') === 'showcase' ||
     window.location.pathname === '/showcase'
   )
@@ -173,7 +177,7 @@ export default function App() {
     const checkAuthStatus = async () => {
       const urlParams = new URLSearchParams(window.location.search)
       const paramScreen = urlParams.get('screen')
-      if (paramScreen) {
+      if (paramScreen && (paramScreen !== 'showcase' || showcaseAllowed)) {
         setScreen(paramScreen)
         const paramMode = urlParams.get('mode')
         if (paramMode) setLoginInitialMode(paramMode)
@@ -183,7 +187,7 @@ export default function App() {
         return
       }
 
-      if (window.location.pathname === '/showcase') {
+      if (showcaseAllowed && window.location.pathname === '/showcase') {
         setScreen('showcase')
         setIsInitializing(false)
         const htmlSplash = document.getElementById('splash')
@@ -229,7 +233,7 @@ export default function App() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
       const urlParams = new URLSearchParams(window.location.search)
-      if (urlParams.get('screen') === 'showcase' || window.location.pathname === '/showcase') {
+      if (showcaseAllowed && (urlParams.get('screen') === 'showcase' || window.location.pathname === '/showcase')) {
         return
       }
       if (session) {
@@ -241,7 +245,7 @@ export default function App() {
     })
 
     return () => subscription.unsubscribe()
-  }, [])
+  }, [showcaseAllowed])
 
   const handleLoginSuccess = (userId, userName, isNewUser = false) => {
     localStorage.setItem('zyrbit_launched', 'true')
@@ -266,7 +270,9 @@ export default function App() {
       <SubscriptionProvider>
         <ErrorBoundary>
           <div className="app-container">
-            <Showcase5Tabs />
+            <Suspense fallback={<LoadingScreen />}>
+              <Showcase5Tabs />
+            </Suspense>
           </div>
         </ErrorBoundary>
       </SubscriptionProvider>
@@ -337,7 +343,7 @@ export default function App() {
               }}
             />
           )}
-          {screen === 'showcase' && <Showcase5Tabs />}
+          {screen === 'showcase' && showcaseAllowed && <Suspense fallback={<LoadingScreen />}><Showcase5Tabs /></Suspense>}
           {screen === 'app' && <MainApp handleSignOut={handleSignOut} currentUserId={currentUserId} />}
           <PaywallOverlay />
         </div>

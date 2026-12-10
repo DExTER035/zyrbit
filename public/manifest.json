@@ -4,17 +4,16 @@
   "lang": "en",
   "name": "Zyrbit",
   "short_name": "Zyrbit",
-  "description": "Build habits that break gravity — AI-powered life OS",
+  "description": "Dump what's on your mind, let Dex pick your 3 must-dos, tick them off, keep your streak.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#00FFCC",
+  "background_color": "#F4F0E8",
+  "theme_color": "#174A55",
   "orientation": "portrait",
   "categories": [
-    "health",
-    "fitness",
+    "productivity",
     "lifestyle",
-    "productivity"
+    "education"
   ],
   "icons": [
     {

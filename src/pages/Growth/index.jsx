@@ -25,6 +25,7 @@ import { hasCycle } from '../../engines/growth/index.js';
 import TodayTab from '../../components/domain/growth/TodayTab.jsx';
 import PlanTab from '../../components/domain/growth/PlanTab.jsx';
 import GoalsTab from '../../components/domain/growth/GoalsTab.jsx';
+import { isModuleEnabled } from '../../config/features.js';
 import HabitsTab from '../../components/domain/growth/HabitsTab.jsx';
 import FocusSessionView from '../../components/domain/growth/FocusSessionView.jsx';
 import ProjectDetailView from '../../components/domain/growth/ProjectDetailView.jsx';
@@ -973,7 +974,8 @@ export default function Growth() {
         width: '100%',
         boxSizing: 'border-box',
       }}>
-        {/* ── Back Link to Track ── */}
+        {/* ── Back Link to Track (hidden in v1) ── */}
+        {isModuleEnabled('track') && (
         <div style={{ padding: '20px 20px 0' }}>
           <button
             type="button"
@@ -994,6 +996,7 @@ export default function Growth() {
             ← Track
           </button>
         </div>
+        )}
 
         {/* ── Top Header Row ── */}
         <div style={{
@@ -1050,10 +1053,10 @@ export default function Growth() {
         }}>
           {[
             { id: 'today',  label: 'Tasks' },
-            { id: 'plan',   label: 'Projects' },
-            { id: 'goals',  label: 'Goals' },
+            isModuleEnabled('projects') && { id: 'plan',   label: 'Projects' },
+            isModuleEnabled('goals') && { id: 'goals',  label: 'Goals' },
             { id: 'habits', label: 'Habits' },
-          ].map(t => {
+          ].filter(Boolean).map(t => {
             const isActive = tab === t.id;
             return (
               <button
@@ -1108,7 +1111,7 @@ export default function Growth() {
             onSkipHabit={handleSkipHabit}
           />
         )}
-        {tab === 'plan' && (
+        {tab === 'plan' && isModuleEnabled('projects') && (
           <PlanTab
             projects={projects}
             projectStatsMap={projectStatsMap}
@@ -1155,7 +1158,7 @@ export default function Growth() {
             yearlyCompletionsMap={yearlyCompletionsMap}
           />
         )}
-        {tab === 'goals' && (
+        {tab === 'goals' && isModuleEnabled('goals') && (
           <GoalsTab
             goals={goals}
             projects={projects}
