@@ -85,31 +85,14 @@ export function SubscriptionProvider({ children }) {
   }, []);
   const refreshSubscription = useCallback(() => fetchSubscription(userId), [fetchSubscription, userId]);
 
-  const updateSubscription = useCallback(async (newTier) => {
+  // Plan changes are server-only (payment webhook with the service role).
+  // The database rejects tier changes from the browser, so this just re-reads
+  // the current tier. Kept so existing callers keep working.
+  const updateSubscription = useCallback(async () => {
     if (!userId) return false;
-    try {
-      setLoading(true);
-      const { error } = await supabase
-        .from('profiles')
-        .update({ subscription_tier: newTier })
-        .eq('id', userId);
-      
-      if (error) {
-        if (error.code === 'PGRST204' || error.message?.includes('subscription_tier')) {
-          console.warn('[Subscription] Cannot persist subscription: subscription_tier column pending migration.');
-          return false;
-        }
-        throw error;
-      }
-      setTier(normalizeTier(newTier));
-      return true;
-    } catch (e) {
-      console.error('[Subscription] Error updating subscription:', e.message);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, [userId]);
+    await fetchSubscription(userId);
+    return false;
+  }, [fetchSubscription, userId]);
 
   const value = useMemo(() => ({
     tier,

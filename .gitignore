@@ -37,3 +37,6 @@ test_voice_system.mjs
 scratch/
 supabase/.temp/
 
+
+# QA run output (captured request URLs once leaked an API key)
+qa_results.json
