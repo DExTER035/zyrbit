@@ -4,6 +4,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Never write API keys or tokens from request URLs into logs or qa_results.json
+const redactUrl = (u) => String(u).replace(/([?&](?:key|apikey|api_key|access_token|token)=)[^&#]*/gi, '$1REDACTED');
 const screenshotsDir = path.join(__dirname, 'public', 'qa_screenshots');
 if (!fs.existsSync(screenshotsDir)) {
   fs.mkdirSync(screenshotsDir, { recursive: true });
@@ -50,7 +53,7 @@ async function runQA() {
 
   // Listen to request failures
   page.on('requestfailed', request => {
-    const url = request.url();
+    const url = redactUrl(request.url());
     const failureText = request.failure()?.errorText || 'unknown';
     results.networkErrors.push({ url, error: failureText });
     console.error(`[Browser Network Failed] ${url} - ${failureText}`);
@@ -59,7 +62,7 @@ async function runQA() {
   // Listen to responses for HTTP errors
   page.on('response', response => {
     const status = response.status();
-    const url = response.url();
+    const url = redactUrl(response.url());
     if (status >= 400) {
       results.networkErrors.push({ url, status, statusText: response.statusText() });
       console.error(`[Browser Network Status ${status}] ${url}`);
