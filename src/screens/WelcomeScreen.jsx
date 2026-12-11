@@ -7,7 +7,7 @@ import { BrandButton } from '../components/ui/BrandPrimitives.jsx'
  * - Warm Ivory background (#F4F0E8).
  * - Top Zyrbit wordmark + PERSONAL OS tracking.
  * - Bold headline: "Your life. / In focus."
- * - Supporting copy: "Dump what's on your mind. / Dex picks your 3 must-dos."
+ * - Supporting copy: "Habits. Health. Wealth. / Growth. All in one place."
  * - Panoramic snow mountain image (/assets/welcome_mountain_light.jpg) with rounded corners and soft bottom fade.
  * - 3-dot carousel indicator.
  * - Primary Petrol Teal "Get Started" button.
@@ -98,9 +98,9 @@ export default function WelcomeScreen({ onGetStarted, onSignIn, onGuest }) {
               fontWeight: 450,
             }}
           >
-            Dump what's on your mind.
+            Habits. Health. Wealth.
             <br />
-            Dex picks your 3 must-dos.
+            Growth. All in one place.
           </p>
         </section>
 

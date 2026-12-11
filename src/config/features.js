@@ -19,26 +19,22 @@ export const FEATURES = {
 export const FOOD_AMBIGUITY_CALORIE_THRESHOLD = 0.20;
 
 /**
- * v1 scope flags: which modules are visible.
+ * Module visibility flags.
  *
- * Zyrbit v1 is one daily loop (Home, tasks, habits, Dex, focus). The other
- * modules stay in the codebase but are hidden until they earn their way back.
- * Flip a flag to `true` to bring a module back.
- *
- * Local override for development: run
- *   localStorage.setItem('ZYRBIT_SHOW_ALL_MODULES', 'true')
- * in the browser console and reload to see everything again.
+ * Every module is visible: Zyrbit keeps all of its modules (Health, Food,
+ * Wealth, Growth, Zenith, Track, Insights) while each one is rebuilt.
+ * A flag only exists so a module can be switched off deliberately later.
  */
 const V1_MODULES = {
-  food: false,
-  health: false,
-  wealth: false,
-  track: false,
-  insights: false,
-  projects: false,
-  goals: false,
-  showcase: false,
-  quickAddMenu: false,
+  food: true,
+  health: true,
+  wealth: true,
+  track: true,
+  insights: true,
+  projects: true,
+  goals: true,
+  showcase: true,
+  quickAddMenu: true,
 };
 
 const showAllOverride = () => {
