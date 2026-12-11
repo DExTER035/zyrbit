@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Home, Compass, TrendingUp, User, Plus, MessageSquare } from 'lucide-react';
+import { Home, Compass, TrendingUp, User, Plus, MessageSquare, ListChecks } from 'lucide-react';
 import DexCommandModal from '../common/DexCommandModal.jsx';
 import VoiceCommandOverlay from '../common/VoiceCommandOverlay.jsx';
 import QuickAddSheet from './QuickAddSheet.jsx';
+import { isModuleEnabled } from '../../config/features.js';
 
 export default function AppLayout({ children, userId }) {
   const location = useLocation();
@@ -43,7 +44,7 @@ export default function AppLayout({ children, userId }) {
       setDexInitialPrompt(e?.detail?.prompt || '');
       setDexOpen(true);
     };
-    const handleQuickAdd = () => setQuickAddOpen(true);
+    const handleQuickAdd = () => (isModuleEnabled('quickAddMenu') ? setQuickAddOpen(true) : setDexOpen(true));
     const handleNavigate = (e) => {
       if (e.detail?.route) {
         navigate(e.detail.route);
@@ -63,12 +64,15 @@ export default function AppLayout({ children, userId }) {
     };
   }, [navigate]);
 
+  const showQuickAddMenu = isModuleEnabled('quickAddMenu');
   const navLinks = [
     { to: '/zenith', label: 'Home', icon: Home },
-    { to: '/track', label: 'Track', icon: Compass },
-    { to: '/insights', label: 'Insights', icon: TrendingUp },
+    isModuleEnabled('track')
+      ? { to: '/track', label: 'Track', icon: Compass }
+      : { to: '/growth', label: 'Tasks', icon: ListChecks },
+    isModuleEnabled('insights') && { to: '/insights', label: 'Insights', icon: TrendingUp },
     { to: '/profile', label: 'Your Space', icon: User },
-  ];
+  ].filter(Boolean);
 
   return (
     <div className="app-layout" style={{
@@ -184,7 +188,7 @@ export default function AppLayout({ children, userId }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
             <button
               type="button"
-              onClick={() => setQuickAddOpen(true)}
+              onClick={() => (showQuickAddMenu ? setQuickAddOpen(true) : setDexOpen(true))}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -202,7 +206,7 @@ export default function AppLayout({ children, userId }) {
               }}
             >
               <Plus size={15} strokeWidth={2.6} />
-              <span>Quick Add</span>
+              <span>{showQuickAddMenu ? 'Quick Add' : 'Brain dump'}</span>
             </button>
 
             <button
@@ -245,7 +249,7 @@ export default function AppLayout({ children, userId }) {
 
       {/* Global Quick Add Sheet Modal */}
       <QuickAddSheet
-        isOpen={quickAddOpen}
+        isOpen={showQuickAddMenu && quickAddOpen}
         onClose={() => setQuickAddOpen(false)}
         onSelectAction={(act) => {
           if (act.route) {

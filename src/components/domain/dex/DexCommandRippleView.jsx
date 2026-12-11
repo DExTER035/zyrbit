@@ -5,6 +5,7 @@
  * Multi-Domain Ripple Proposal Card, and Confirmation/Undo State.
  */
 import React, { useState, useEffect, useRef } from 'react';
+import { isModuleEnabled } from '../../../config/features.js';
 import { Send, Mic, Sparkles, Check, RotateCcw, X, Utensils, Wallet, Compass, Plus, ArrowRight } from 'lucide-react';
 
 export default function DexCommandRippleView({
@@ -125,10 +126,10 @@ export default function DexCommandRippleView({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {[
             { label: 'Plan my day', cmd: 'Plan my day', icon: '📅' },
-            { label: 'Analyze my meal', cmd: 'Analyze my meal', icon: '🥗' },
-            { label: 'Review my spending', cmd: 'Review my spending this month', icon: '💳' },
+            isModuleEnabled('food') && { label: 'Analyze my meal', cmd: 'Analyze my meal', icon: '🥗' },
+            isModuleEnabled('wealth') && { label: 'Review my spending', cmd: 'Review my spending this month', icon: '💳' },
             { label: 'Check my habits', cmd: 'Check my habit streak and momentum', icon: '🎯' },
-          ].map((act, i) => (
+          ].filter(Boolean).map((act, i) => (
             <button
               key={i}
               type="button"
@@ -217,7 +218,7 @@ export default function DexCommandRippleView({
           </span>
         </div>
         <div style={{ fontSize: '12px', color: '#7E948A' }}>
-          Habits · Meals · Goals · Ledger
+          {isModuleEnabled('wealth') ? 'Habits · Meals · Goals · Ledger' : 'Tasks · Habits · Focus'}
         </div>
       </div>
 

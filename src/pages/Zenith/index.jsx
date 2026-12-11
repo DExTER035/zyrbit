@@ -24,6 +24,7 @@ import {
 import { completeTask as serviceCompleteTask } from '../../services/growthService.js';
 import { getHealthSnapshot } from '../../services/healthService.js';
 import DayReceiptModal from '../../components/domain/zenith/DayReceiptModal.jsx';
+import { isModuleEnabled } from '../../config/features.js';
 import { todayStr } from '../../lib/dateUtils.js';
 
 const ZONE_OPTIONS = [
@@ -487,9 +488,10 @@ export default function Zenith() {
     const monthlyBudgetExceeded = ctx.spent > (expSettings?.monthly_budget || 15000);
     const focusMins = focusSessions ? focusSessions.reduce((s, f) => s + (f.duration_minutes || 0), 0) : 0;
     
+    // v1: hidden modules don't push priorities onto Home
     const compiled = compileTopPriorities(
-      recoveryScore,
-      monthlyBudgetExceeded,
+      isModuleEnabled('health') ? recoveryScore : 100,
+      isModuleEnabled('wealth') && monthlyBudgetExceeded,
       overdueTasksList,
       focusMins,
       ctx.sprintDailyTarget,
@@ -1847,6 +1849,7 @@ export default function Zenith() {
             + Habit
           </button>
 
+          {isModuleEnabled('food') && (
           <button
             type="button"
             onClick={() => navigate('/food')}
@@ -1867,7 +1870,9 @@ export default function Zenith() {
           >
             + Meal
           </button>
+          )}
 
+          {isModuleEnabled('wealth') && (
           <button
             type="button"
             onClick={() => navigate('/wealth')}
@@ -1888,6 +1893,7 @@ export default function Zenith() {
           >
             + Expense
           </button>
+          )}
         </div>
 
         {/* ── Dex Command Center & Discovery ── */}
